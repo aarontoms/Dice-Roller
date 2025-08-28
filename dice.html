@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dice Roller</title>
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/16996/16996143.png">
+    <style>
+        :root {
+            --bg: radial-gradient(1200px 800px at 20% 10%, #3b82f6 0%, rgba(59, 130, 246, 0.15) 35%, rgba(59, 130, 246, 0.05) 60%, transparent 70%),
+                radial-gradient(900px 700px at 80% 80%, #22d3ee 0%, rgba(34, 211, 238, 0.15) 35%, rgba(34, 211, 238, 0.05) 60%, transparent 70%),
+                linear-gradient(135deg, #0f172a, #0b1023);
+            --panel: rgba(255, 255, 255, 0.08);
+            --panel-2: rgba(255, 255, 255, 0.12);
+            --text: #eaf2ff;
+            --muted: #b8c3e6;
+            --accent: #60a5fa;
+            --good: #34d399;
+            --warn: #fbbf24;
+            --danger: #fb7185;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+            background: var(--bg);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px clamp(16px, 4vw, 40px);
+        }
+
+        .brand {
+            font-weight: 800;
+            letter-spacing: .5px;
+            font-size: clamp(20px, 3vw, 28px);
+        }
+
+        .badge {
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: var(--panel-2);
+            color: var(--muted);
+            backdrop-filter: blur(8px);
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+            align-items: start;
+            padding: 10px clamp(16px, 4vw, 40px) 40px;
+        }
+
+        @media (max-width: 900px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .controls {
+            padding: 16px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .label {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .button {
+            appearance: none;
+            border: 0;
+            padding: 12px 16px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 700;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06));
+            color: var(--text);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+            transition: transform .08s ease, box-shadow .2s ease, filter .2s ease;
+        }
+
+        .button:hover {
+            filter: brightness(1.08);
+        }
+
+        .button:active {
+            transform: translateY(1px) scale(0.99);
+        }
+
+        .button.primary {
+            background: linear-gradient(180deg, #60a5fa, #2563eb);
+            box-shadow: 0 12px 24px rgba(37, 99, 235, 0.35);
+        }
+
+        .button.good {
+            background: linear-gradient(180deg, #34d399, #059669);
+            box-shadow: 0 12px 24px rgba(5, 150, 105, 0.35);
+        }
+
+        .button.warn {
+            background: linear-gradient(180deg, #fbbf24, #f59e0b);
+            box-shadow: 0 12px 24px rgba(245, 158, 11, 0.35);
+            color: #0b1023;
+        }
+
+        .button.danger {
+            background: linear-gradient(180deg, #fb7185, #e11d48);
+            box-shadow: 0 12px 24px rgba(225, 29, 72, 0.35);
+        }
+
+        .toggle {
+            position: relative;
+            width: 56px;
+            height: 32px;
+            background: var(--panel-2);
+            border-radius: 999px;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+        }
+
+        .knob {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: white;
+            transition: left .25s ease;
+        }
+
+        .toggle.active .knob {
+            left: 27px;
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 160px;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.15);
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+        }
+
+        .grid {
+            display: grid;
+            gap: 22px;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            padding: 22px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .stage {
+            perspective: 900px;
+            width: 120px;
+            height: 120px;
+            position: relative;
+        }
+
+        .die-wrapper {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .die {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 100px;
+            height: 100px;
+            transform-style: preserve-3d;
+            transform: rotateX(0) rotateY(0) rotateZ(0);
+            transition: transform 1s cubic-bezier(.19, .84, .15, 1);
+            will-change: transform;
+        }
+
+        .face {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(180deg, #ffffff, #dbe7ff);
+            border-radius: 18px;
+            box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.05), inset 0 6px 14px rgba(0, 0, 0, 0.12);
+            display: grid;
+            place-items: center;
+        }
+
+        .pip {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #0f172a;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25) inset;
+        }
+
+        .face::after {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: 18px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+            opacity: .35;
+        }
+
+        .face.one .pip {
+            width: 18px;
+            height: 18px;
+        }
+
+        .face.two,
+        .face.three,
+        .face.four,
+        .face.five,
+        .face.six {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+        }
+
+        .face.two .pip:nth-child(1) {
+            grid-area: 1 / 1;
+        }
+
+        .face.two .pip:nth-child(2) {
+            grid-area: 3 / 3;
+        }
+
+        .face.three .pip:nth-child(1) {
+            grid-area: 1 / 1;
+        }
+
+        .face.three .pip:nth-child(2) {
+            grid-area: 2 / 2;
+        }
+
+        .face.three .pip:nth-child(3) {
+            grid-area: 3 / 3;
+        }
+
+        .face.four .pip:nth-child(1) {
+            grid-area: 1 / 1;
+        }
+
+        .face.four .pip:nth-child(2) {
+            grid-area: 1 / 3;
+        }
+
+        .face.four .pip:nth-child(3) {
+            grid-area: 3 / 1;
+        }
+
+        .face.four .pip:nth-child(4) {
+            grid-area: 3 / 3;
+        }
+
+        .face.five .pip:nth-child(1) {
+            grid-area: 1 / 1;
+        }
+
+        .face.five .pip:nth-child(2) {
+            grid-area: 1 / 3;
+        }
+
+        .face.five .pip:nth-child(3) {
+            grid-area: 2 / 2;
+        }
+
+        .face.five .pip:nth-child(4) {
+            grid-area: 3 / 1;
+        }
+
+        .face.five .pip:nth-child(5) {
+            grid-area: 3 / 3;
+        }
+
+        .face.six .pip:nth-child(1) {
+            grid-area: 1 / 1;
+        }
+
+        .face.six .pip:nth-child(2) {
+            grid-area: 1 / 3;
+        }
+
+        .face.six .pip:nth-child(3) {
+            grid-area: 2 / 1;
+        }
+
+        .face.six .pip:nth-child(4) {
+            grid-area: 2 / 3;
+        }
+
+        .face.six .pip:nth-child(5) {
+            grid-area: 3 / 1;
+        }
+
+        .face.six .pip:nth-child(6) {
+            grid-area: 3 / 3;
+        }
+
+        .face.front {
+            transform: translateZ(50px);
+        }
+
+        .face.back {
+            transform: rotateY(180deg) translateZ(50px);
+        }
+
+        .face.right {
+            transform: rotateY(90deg) translateZ(50px);
+        }
+
+        .face.left {
+            transform: rotateY(-90deg) translateZ(50px);
+        }
+
+        .face.top {
+            transform: rotateX(90deg) translateZ(50px);
+        }
+
+        .face.bottom {
+            transform: rotateX(-90deg) translateZ(50px);
+        }
+
+        .die-container {
+            position: relative;
+        }
+
+        .halo {
+            position: absolute;
+            inset: -18px;
+            border-radius: 26px;
+            pointer-events: none;
+            opacity: 0;
+            filter: blur(14px);
+            transition: opacity .25s ease;
+            background: conic-gradient(from 0deg, rgba(96, 165, 250, .35), rgba(34, 211, 238, .35), rgba(34, 197, 94, .35), rgba(96, 165, 250, .35));
+        }
+
+        .die-container.rolling .halo {
+            opacity: 1;
+            animation: spin 1.2s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .die-container.held .die {
+            filter: saturate(0.9) brightness(1.02);
+        }
+
+        .die-container.held .ring {
+            opacity: 1;
+        }
+
+        .ring {
+            position: absolute;
+            inset: -10px;
+            border-radius: 22px;
+            border: 2px dashed rgba(52, 211, 153, 0.9);
+            box-shadow: 0 0 18px rgba(52, 211, 153, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease;
+        }
+
+        .board {
+            padding: 10px;
+        }
+
+        .sumbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .sum {
+            font-size: 22px;
+            color: var(--text);
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 16px;
+        }
+
+        .section {
+            padding: 16px;
+            display: grid;
+            gap: 10px;
+        }
+
+        .list {
+            max-height: 360px;
+            overflow: auto;
+            padding-right: 8px;
+        }
+
+        .entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13px;
+        }
+
+        .kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: rgba(255, 255, 255, 0.14);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .hint {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .pulse {
+            animation: pulse 1.2s ease 2;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.05)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 18px;
+            background: rgba(17, 24, 39, 0.85);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .25s ease, transform .25s ease;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-6px);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 10px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="brand">🎲 GlideRoll</div>
+        <div class="badge">Space to Roll</div>
+    </header>
+
+    <main class="main">
+        <section class="card board">
+            <div class="controls">
+                <div class="row" style="justify-content:space-between; align-items:center;">
+                    <div class="label">Dice Count</div>
+                    <div class="row"><input id="diceCount" class="slider" type="range" min="1" max="8" step="1"
+                            value="5"><span id="diceCountVal" style="width:28px; text-align:right">5</span></div>
+                </div>
+                <div class="row">
+                    <button id="rollAll" class="button primary">Roll All</button>
+                    <button id="reset" class="button danger">Reset</button>
+                </div>
+                <div class="row hint">Shortcuts: <span class="kbd">Space</span> roll all
+            </div>
+            <div id="grid" class="grid"></div>
+            <div class="sumbar">
+                <div>Total</div>
+                <div class="sum" id="sum">0</div>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <section class="card section">
+                <div class="label">Roll History</div>
+                <div id="history" class="list"></div>
+                <div class="row">
+                    <button id="clearHistory" class="button">Clear History</button>
+                    <button id="copyHistory" class="button">Copy</button>
+                </div>
+            </section>
+            <section class="card section">
+                <div class="label">Options</div>
+                <div class="row" style="justify-content:space-between;">
+                    <div>Auto-add to history</div>
+                    <div id="autoHistory" class="toggle">
+                        <div class="knob"></div>
+                    </div>
+                </div>
+                <div class="row" style="justify-content:space-between;">
+                    <div>Bouncy roll</div>
+                    <div id="bouncy" class="toggle active">
+                        <div class="knob"></div>
+                    </div>
+                </div>
+
+            </section>
+            <div class="footer">Made with CSS 3D • No libraries</div>
+        </aside>
+    </main>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const sumEl = document.getElementById('sum');
+        const diceCount = document.getElementById('diceCount');
+        const diceCountVal = document.getElementById('diceCountVal');
+        const historyEl = document.getElementById('history');
+        const toast = document.getElementById('toast');
+        const autoHistory = document.getElementById('autoHistory');
+        const bouncy = document.getElementById('bouncy');
+        const state = { dice: [], history: [], autoHistory: false, bouncy: true };
+
+        const faceRotations = {
+            1: 'rotateX(0deg) rotateY(0deg)',
+            2: 'rotateX(0deg) rotateY(-90deg)',
+            3: 'rotateX(90deg) rotateY(0deg)',
+            4: 'rotateX(-90deg) rotateY(0deg)',
+            5: 'rotateX(0deg) rotateY(90deg)',
+            6: 'rotateX(180deg) rotateY(0deg)'
+        };
+
+        function randInt(n) { return Math.floor(Math.random() * n); }
+        function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 1200); }
+
+        function createDie() {
+            const container = document.createElement('div');
+            container.className = 'die-container';
+            container.innerHTML = `
+    <div class="halo"></div>
+    <div class="ring"></div>
+    <div class="stage">
+      <div class="die-wrapper">
+        <div class="die">
+          <div class="face front one"> <div class="pip"></div> </div>
+          <div class="face back six"> ${Array.from({ length: 6 }).map(() => '<div class="pip"></div>').join('')} </div>
+          <div class="face right three"> ${Array.from({ length: 3 }).map(() => '<div class="pip"></div>').join('')} </div>
+          <div class="face left four"> ${Array.from({ length: 4 }).map(() => '<div class="pip"></div>').join('')} </div>
+          <div class="face top five"> ${Array.from({ length: 5 }).map(() => '<div class="pip"></div>').join('')} </div>
+          <div class="face bottom two"> ${Array.from({ length: 2 }).map(() => '<div class="pip"></div>').join('')} </div>
+        </div>
+      </div>
+    </div>`;
+            const die = container.querySelector('.die');
+            const obj = { container, die, value: 1, held: false, animating: false };
+            container.addEventListener('click', () => {
+                obj.held = !obj.held;
+                container.classList.toggle('held', obj.held);
+            });
+            return obj;
+        }
+
+        function layoutDice(n) {
+            grid.innerHTML = '';
+            state.dice = Array.from({ length: n }, () => createDie());
+            state.dice.forEach(d => grid.appendChild(d.container));
+            updateSum();
+        }
+
+        function spinTo(die, value) {
+            const preRX = randInt(4) * 360 + (state.bouncy ? 90 + randInt(180) : 0);
+            const preRY = randInt(4) * 360 + (state.bouncy ? 90 + randInt(180) : 0);
+            die.die.style.transition = 'transform 700ms cubic-bezier(.2,.9,.15,1.1)';
+            die.container.classList.add('rolling');
+            die.animating = true;
+            die.die.style.transform = `rotateX(${preRX}deg) rotateY(${preRY}deg)`;
+            setTimeout(() => {
+                die.die.style.transition = 'transform 600ms cubic-bezier(.19,.84,.15,1)';
+                die.die.style.transform = faceRotations[value] + ` rotateZ(${randInt(4) * 90}deg)`;
+                setTimeout(() => { die.container.classList.remove('rolling'); die.animating = false; }, 620);
+            }, 120);
+        }
+
+        function rollAll() {
+            const values = [];
+            state.dice.forEach(d => {
+                const v = 1 + randInt(6); d.value = v; values.push(v); spinTo(d, v);
+            });
+            updateSum();
+            if (state.autoHistory) addHistory(values);
+        }
+
+        function updateSum() {
+            const total = state.dice.reduce((a, d) => a + d.value, 0);
+            sumEl.textContent = total;
+        }
+
+        function addHistory(values) {
+            const time = new Date();
+            const item = { time: time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), values, sum: values.reduce((a, b) => a + b, 0) };
+            state.history.unshift(item);
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyEl.innerHTML = '';
+            state.history.slice(0, 30).forEach(h => {
+                const el = document.createElement('div');
+                el.className = 'entry';
+                el.innerHTML = `<div>${h.time} • [${h.values.join(', ')}]</div><div style="font-weight:800">${h.sum}</div>`;
+                historyEl.appendChild(el);
+            });
+        }
+
+
+        function reset() { layoutDice(parseInt(diceCount.value, 10)); showToast('Reset'); }
+
+        function copyHistory() {
+            const text = state.history.map(h => `${h.time}\t${h.values.join(', ')}\t= ${h.sum}`).join('\n');
+            navigator.clipboard.writeText(text).then(() => showToast('History copied'));
+        }
+
+        document.getElementById('rollAll').addEventListener('click', rollAll);
+        document.getElementById('reset').addEventListener('click', reset);
+        document.getElementById('clearHistory').addEventListener('click', () => { state.history = []; renderHistory(); });
+        document.getElementById('copyHistory').addEventListener('click', copyHistory);
+
+        autoHistory.addEventListener('click', () => { state.autoHistory = !state.autoHistory; autoHistory.classList.toggle('active', state.autoHistory); showToast(state.autoHistory ? 'Auto-history on' : 'Auto-history off'); });
+
+        bouncy.addEventListener('click', () => { state.bouncy = !state.bouncy; bouncy.classList.toggle('active', state.bouncy); showToast(state.bouncy ? 'Bouncy on' : 'Bouncy off'); });
+
+        diceCount.addEventListener('input', e => { diceCountVal.textContent = e.target.value; });
+
+        diceCount.addEventListener('change', e => { layoutDice(parseInt(e.target.value, 10)); showToast('Dice updated'); });
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'Space') { e.preventDefault(); rollAll(); }
+        });
+
+        layoutDice(parseInt(diceCount.value, 10));
+    </script>
+</body>
+
+</html>
